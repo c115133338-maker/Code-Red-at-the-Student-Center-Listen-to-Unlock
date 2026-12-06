@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Code Red at the Student Center: Listen to Unlock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(239, 68, 68, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 88%, rgba(14, 165, 233, 0.12), transparent 45%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.unlocked-theme {
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(16, 185, 129, 0.18), transparent 44%),
+        radial-gradient(circle at 85% 88%, rgba(14, 165, 233, 0.12), transparent 45%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .glass-terminal {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 22px 44px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .alert-glow {
+      animation: redPulse 2.4s infinite;
+    }
+
+    @keyframes redPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+      50% { box-shadow: 0 0 22px 2px rgba(239, 68, 68, 0.55); }
+    }
+
+    .wave-bar {
+      width: 4px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #ef4444;
+      transition: height 0.12s ease;
+    }
+
+    .playing .wave-bar {
+      animation: eqWave 0.6s infinite ease-in-out alternate;
+    }
+
+    .playing .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .playing .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .playing .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .playing .wave-bar:nth-child(5) { animation-delay: 0.18s; }
+    .playing .wave-bar:nth-child(6) { animation-delay: 0.30s; }
+
+    @keyframes eqWave {
+      0% { height: 6px; background: #f87171; }
+      100% { height: 28px; background: #38bdf8; }
+    }
+
+    .mic-active {
+      animation: micPulse 1.25s infinite;
+    }
+
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in {
+      animation: fadeSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popDigit {
+      0% { transform: scale(0.7); }
+      60% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .digit-pop {
+      animation: popDigit 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-tap:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+  <!-- Persistent Top 3-Digit Security Lock HUD -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-red-900/40 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span id="hud-dot" class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
+        <div>
+          <div id="hud-status" class="text-xs sm:text-sm font-black tracking-wider text-red-400 uppercase">
+            CODE RED: STUDENT CENTER
+          </div>
+          <p class="text-[11px] text-slate-400 mono">LISTEN TO UNLOCK // 3-STAGE TERMINAL</p>
+        </div>
+      </div>
+
+      <!-- 3-Digit Vault PIN + Sound Toggle + Share/Export -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700/90 px-2.5 py-1 rounded-xl mono text-xs">
+          <span class="text-slate-400 font-semibold hidden sm:inline">PIN:</span>
+          <span id="digit-1" class="w-6 h-7 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-slate-500 font-extrabold">?</span>
+          <span id="digit-2" class="w-6 h-7 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-slate-500 font-extrabold">?</span>
+          <span id="digit-3" class="w-6 h-7 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-slate-500 font-extrabold">?</span>
+        </div>
+
+        <button type="button" id="sfx-toggle" onclick="toggleSfx()" class="btn-tap px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 transition" title="切換互動音效">
+          🔊 音效
+        </button>
+
+        <button type="button" onclick="copyGameLink()" class="btn-tap px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition" title="複製遊戲連結">
+          🔗 連結
+        </button>
+
+        <button type="button" onclick="downloadStandaloneHTML()" class="btn-tap px-2.5 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-xs font-bold text-red-200 transition" title="下載獨立 HTML 檔">
+          ⬇️ HTML
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Viewport -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 flex flex-col justify-center space-y-4">
+
+    <!-- Optional Gemini API Key Drawer -->
+    <details class="bg-slate-900/80 border border-slate-800/90 rounded-2xl px-4 py-2.5 text-xs text-slate-400">
+      <summary class="cursor-pointer font-semibold text-slate-300 select-none flex items-center justify-between">
+        <span>⚙️ AI 動態出題設定（免設定即可直接玩，填入 Gemini API Key 可無限生成新題）</span>
+        <span id="ai-mode-badge" class="mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px]">READY</span>
+      </summary>
+      <div class="mt-2.5 pt-2.5 border-t border-slate-800 flex flex-col sm:flex-row gap-2">
+        <input id="gemini-api-key" type="password" placeholder="選填：貼上 Gemini API Key (AIzaSy...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 mono text-xs focus:outline-none focus:border-red-500" />
+        <button type="button" onclick="saveApiKey()" class="btn-tap px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs">儲存金鑰</button>
+      </div>
+    </details>
+
+    <!-- SCREEN 0: MISSION BRIEFING / INTRO -->
+    <section id="screen-intro" class="glass-terminal alert-glow rounded-3xl p-6 sm:p-8 space-y-6 animate-in">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/90 border border-red-500/50 text-red-300 text-xs font-bold mono">
+        <span>⚠️ EMERGENCY LOCKDOWN PROTOCOL</span>
+      </div>
+
+      <div class="space-y-2">
+        <h1 class="text-2xl sm:text-4xl font-black text-white leading-tight">
+          Code Red at the Student Center:<br>
+          <span class="text-red-400">Listen to Unlock</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+          社團博覽會前夕，學生活動中心誤觸紅色警戒封鎖！請監聽社團幹部的三段緊急英語通話（每段約 <strong>35–45 秒</strong>），透過選擇題、慢速跟讀與情境協商，集齊 <strong>3 位數解除密碼</strong>：
+        </p>
+      </div>
+
+      <!-- 3-Stage Roadmap -->
+      <div class="grid sm:grid-cols-3 gap-3 text-xs">
+        <div class="bg-slate-950/85 border border-emerald-500/30 p-4 rounded-2xl space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-emerald-400 font-bold mono">STAGE 01</span>
+            <span class="text-amber-300 font-bold">★☆☆ 入門</span>
+          </div>
+          <div class="font-bold text-white text-sm">基礎主旨與兩步排序</div>
+          <p class="text-slate-400 leading-relaxed">句型清晰簡短，系統已鎖定第一步起因，只需排出後續 2 個事件順序。</p>
+        </div>
+        <div class="bg-slate-950/85 border border-amber-500/30 p-4 rounded-2xl space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-amber-400 font-bold mono">STAGE 02</span>
+            <span class="text-amber-300 font-bold">★★☆ 進階</span>
+          </div>
+          <div class="font-bold text-white text-sm">連音轉折與參數修正</div>
+          <p class="text-slate-400 leading-relaxed">聽出快語速連音中的臨時計畫修改，修正 3 項參數並完成 0.85x 連音重組。</p>
+        </div>
+        <div class="bg-slate-950/85 border border-red-500/40 p-4 rounded-2xl space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-red-400 font-bold mono">STAGE 03</span>
+            <span class="text-amber-300 font-bold">★★★ 挑戰</span>
+          </div>
+          <div class="font-bold text-white text-sm">弦外之音與緊縮預算協商</div>
+          <p class="text-slate-400 leading-relaxed">判讀委婉猶豫語氣，在極限 $50 預算內權衡取捨並通過最終金庫考驗。</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="startStage(1)" class="btn-tap w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-500 hover:from-red-500 hover:to-rose-500 text-white font-black text-base tracking-wide shadow-xl shadow-red-950/70 transition flex items-center justify-center gap-2">
+        <span>🚨 啟動第一關監聽終端機 (START STAGE 1)</span>
+      </button>
+    </section>
+
+    <!-- SCREEN 1: ACTIVE STAGE WORKSPACE -->
+    <section id="screen-stage" class="hidden space-y-4 animate-in">
+
+      <!-- Stage Stepper Tabs -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="tab-1" onclick="jumpToStage(1)" class="btn-tap py-2.5 px-2 rounded-xl text-xs font-bold border transition text-center">
+          🔓 1. 事件排序
+        </button>
+        <button type="button" id="tab-2" onclick="jumpToStage(2)" class="btn-tap py-2.5 px-2 rounded-xl text-xs font-bold border transition text-center">
+          🔒 2. 決策修正
+        </button>
+        <button type="button" id="tab-3" onclick="jumpToStage(3)" class="btn-tap py-2.5 px-2 rounded-xl text-xs font-bold border transition text-center">
+          🔒 3. 預算協商
+        </button>
+      </div>
+
+      <!-- Stage Header Card -->
+      <div class="glass-terminal rounded-2xl p-4 sm:p-5 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="stage-badge" class="text-xs font-bold mono text-red-400">STAGE 01 / 03</span>
+            <span id="stage-difficulty" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40">★☆☆ EASY 入門</span>
+          </div>
+          <span id="stage-duration" class="mono text-xs px-2.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700">~35s Audio</span>
+        </div>
+        <h2 id="stage-title" class="text-lg sm:text-xl font-black text-white">關卡 1：基礎主旨與事件排序</h2>
+        <p id="stage-problem" class="text-xs sm:text-sm text-rose-300"></p>
+      </div>
+
+      <!-- Audio Console Card -->
+      <div class="glass-terminal rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Waveform + Active Speaker -->
+          <div class="flex items-center gap-3">
+            <div id="waveform" class="flex items-center gap-1 h-9 px-3 bg-slate-950 rounded-xl border border-slate-800">
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+            </div>
+            <div>
+              <div id="speaker-status" class="text-xs sm:text-sm font-bold text-slate-100">點擊播放鍵開始監聽</div>
+              <div id="stage-tip" class="text-[11px] text-slate-400">專注捕捉整體大意，切勿逐字翻譯</div>
+            </div>
+          </div>
+
+          <!-- Compact Transcript Toggle Button -->
+          <button type="button" id="btn-transcript" onclick="toggleTranscript()" class="btn-tap px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-500 cursor-not-allowed transition flex items-center gap-1.5" title="請先完整聽完第一遍音檔，於第二次聆聽時解鎖逐字稿">
+            <span>🔒</span>
+            <span>逐字稿 (第2次聆聽解鎖)</span>
+          </button>
+        </div>
+
+        <!-- Playback Controls + 2-Preset Speed Selector (0.85x & 1.0x ONLY) -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-play" onclick="playCurrentDialogue(0)" class="btn-tap flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition">
+              <span>▶ 播放音檔</span>
+            </button>
+            <button type="button" onclick="stopAudio()" class="btn-tap px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition">
+              ⏹ 停止
+            </button>
+            <button type="button" id="btn-ai-regen" onclick="regenerateWholeStoryPack()" class="btn-tap px-3 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 text-indigo-200 font-bold text-xs transition" title="一次生成連貫的三關全新劇本">
+              ✨ 換整套新劇本
+            </button>
+          </div>
+
+          <!-- ONLY 0.85x and 1.0x Speed Buttons -->
+          <div class="flex items-center justify-between sm:justify-end gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <span class="text-xs text-slate-400 font-semibold">🎚️ 語速：</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="speed-0.85" onclick="setPlaybackRate(0.85)" class="btn-tap speed-btn px-3 py-1.5 rounded-lg text-xs font-bold mono border border-slate-700 bg-slate-800 text-slate-300 transition">
+                0.85x 清晰
+              </button>
+              <button type="button" id="speed-1" onclick="setPlaybackRate(1.0)" class="btn-tap speed-btn px-3 py-1.5 rounded-lg text-xs font-bold mono border border-red-500 bg-red-600 text-white transition">
+                1.0x 正常
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Transcript Drawer -->
+        <div id="transcript-box" class="hidden bg-slate-950/95 border border-amber-500/35 rounded-xl p-3.5 space-y-2 text-xs sm:text-sm leading-relaxed animate-in">
+          <div class="flex items-center justify-between text-[11px] mono text-amber-400 border-b border-slate-800 pb-1.5">
+            <span>DECRYPTED TRANSCRIPT // 對話逐字稿</span>
+            <span>點擊右上角按鈕可隨時收合</span>
+          </div>
+          <div id="transcript-content" class="space-y-2 text-slate-200 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Dynamic Interactive Task Card -->
+      <div id="task-container" class="glass-terminal rounded-2xl p-4 sm:p-6 space-y-4"></div>
+
+    </section>
+
+    <!-- SCREEN 1.5: FINAL VAULT OVERRIDE (INTERACTIVE KEYPAD + COUNTDOWN) -->
+    <section id="screen-vault" class="hidden glass-terminal border-red-500/70 alert-glow rounded-3xl p-6 sm:p-8 space-y-6 animate-in">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+        <div>
+          <span class="text-xs font-bold mono text-red-400">FINAL OVERRIDE // MAIN SECURITY TERMINAL</span>
+          <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">🔐 最終金庫解除：親手輸入 3 位數密碼！</h2>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-xl bg-red-950 border border-red-500/60 mono text-sm sm:text-base font-black text-red-300">
+          ⏱️ <span id="vault-timer">60</span>s
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        你已從三段緊急通訊中取得線索（可查看上方 <span class="mono text-emerald-300 font-bold">PIN</span> 欄位）。請在倒數結束前，於下方數位鍵盤<strong>親手輸入 3 位數解除密碼</strong>並完成最終確認：
+      </p>
+
+      <!-- 3-Slot Interactive LED Display -->
+      <div id="vault-display-box" class="flex justify-center gap-3 py-2">
+        <div id="vslot-0" class="w-14 h-16 sm:w-16 sm:h-20 rounded-2xl bg-slate-950 border-2 border-red-500/60 flex items-center justify-center mono text-3xl font-black text-red-400 shadow-inner">_</div>
+        <div id="vslot-1" class="w-14 h-16 sm:w-16 sm:h-20 rounded-2xl bg-slate-950 border-2 border-red-500/60 flex items-center justify-center mono text-3xl font-black text-red-400 shadow-inner">_</div>
+        <div id="vslot-2" class="w-14 h-16 sm:w-16 sm:h-20 rounded-2xl bg-slate-950 border-2 border-red-500/60 flex items-center justify-center mono text-3xl font-black text-red-400 shadow-inner">_</div>
+      </div>
+
+      <!-- Final Security Verification Question -->
+      <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <div id="vault-verify-question" class="text-xs font-bold text-amber-300">🛡️ 高階雙重驗證：為什麼改去 Room 204，且活動分成幾場舉行？</div>
+        <div id="vault-verify-options" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <button type="button" onclick="selectVaultVerify(0)" id="vfy-0" class="btn-tap py-2.5 px-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold">禮堂太大 / 合併 1 場</button>
+          <button type="button" onclick="selectVaultVerify(1)" id="vfy-1" class="btn-tap py-2.5 px-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold">中午會下雨 / 分成 2 場</button>
+          <button type="button" onclick="selectVaultVerify(2)" id="vfy-2" class="btn-tap py-2.5 px-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold">冷氣故障 / 改為線上</button>
+        </div>
+      </div>
+
+      <!-- Tactile 10-Key Numeric Pad -->
+      <div class="max-w-xs mx-auto grid grid-cols-3 gap-2.5 mono">
+        <button type="button" onclick="pressVaultKey('1')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">1</button>
+        <button type="button" onclick="pressVaultKey('2')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">2</button>
+        <button type="button" onclick="pressVaultKey('3')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">3</button>
+        <button type="button" onclick="pressVaultKey('4')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">4</button>
+        <button type="button" onclick="pressVaultKey('5')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">5</button>
+        <button type="button" onclick="pressVaultKey('6')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">6</button>
+        <button type="button" onclick="pressVaultKey('7')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">7</button>
+        <button type="button" onclick="pressVaultKey('8')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">8</button>
+        <button type="button" onclick="pressVaultKey('9')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">9</button>
+        <button type="button" onclick="clearVaultPad()" class="btn-tap py-3.5 rounded-2xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-xs font-extrabold text-rose-200 transition">清除 CLR</button>
+        <button type="button" onclick="pressVaultKey('0')" class="btn-tap py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xl font-black text-white shadow transition">0</button>
+        <button type="button" onclick="submitVaultCode()" class="btn-tap py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow-lg transition">解鎖 UNLOCK</button>
+      </div>
+
+      <div id="vault-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm text-center font-bold"></div>
+    </section>
+
+    <!-- SCREEN 2: VICTORY & VAULT UNLOCKED -->
+    <section id="screen-victory" class="hidden glass-terminal border-emerald-500/50 rounded-3xl p-6 sm:p-9 text-center space-y-6 animate-in">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-xs font-bold mono">
+        <span>✅ ACCESS GRANTED // CODE RED CLEARED</span>
+      </div>
+
+      <div class="space-y-2">
+        <div id="rank-badge" class="inline-block px-4 py-1 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-black mono text-sm">
+          🏆 特務評級：S 級神耳首席
+        </div>
+        <h2 class="text-2xl sm:text-4xl font-black text-white">紅色警戒解除！全數通關</h2>
+        <p id="victory-stats" class="text-slate-300 text-xs sm:text-sm max-w-lg mx-auto leading-relaxed">
+          你已親手輸入解除密碼並成功拯救社團博覽會！
+        </p>
+      </div>
+
+      <div class="flex justify-center gap-3 py-1 mono text-3xl font-black">
+        <span class="w-14 h-16 flex items-center justify-center rounded-2xl bg-emerald-950 border-2 border-emerald-400 text-emerald-300 shadow-lg">7</span>
+        <span class="w-14 h-16 flex items-center justify-center rounded-2xl bg-emerald-950 border-2 border-emerald-400 text-emerald-300 shadow-lg">3</span>
+        <span class="w-14 h-16 flex items-center justify-center rounded-2xl bg-emerald-950 border-2 border-emerald-400 text-emerald-300 shadow-lg">9</span>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-3 text-left text-xs">
+        <div class="bg-slate-950/85 border border-emerald-500/30 p-3.5 rounded-2xl">
+          <div class="text-emerald-400 font-bold mono mb-1">DIGIT 01: [ 7 ]</div>
+          <div class="font-bold text-white mb-1">主旨盲聽（Gist）</div>
+          <p class="text-slate-400">跳脫單字翻譯陷阱，快速抓出對話核心危機與行動目標。</p>
+        </div>
+        <div class="bg-slate-950/85 border border-emerald-500/30 p-3.5 rounded-2xl">
+          <div class="text-emerald-400 font-bold mono mb-1">DIGIT 02: [ 3 ]</div>
+          <div class="font-bold text-white mb-1">連音轉折（Shifts）</div>
+          <p class="text-slate-400">捕捉快語速連音中的決策反轉，並以 0.85x 跟讀強化語流節奏。</p>
+        </div>
+        <div class="bg-slate-950/85 border border-emerald-500/30 p-3.5 rounded-2xl">
+          <div class="text-emerald-400 font-bold mono mb-1">DIGIT 03: [ 9 ]</div>
+          <div class="font-bold text-white mb-1">語氣協商（Tone）</div>
+          <p class="text-slate-400">識破委婉猶豫背後的預算顧慮，提出雙贏替代方案說服財務長。</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="resetWholeGame()" class="btn-tap px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition">
+        🔄 重新遊玩 / 挑戰新劇本
+      </button>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-slate-500 text-xs py-3 px-4">
+    Code Red at the Student Center: Listen to Unlock • Mobile / Tablet / Desktop Ready
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * 4. COHERENT 3-STAGE STORY PACKS (EASY -> MEDIUM -> HARD)
+     * ============================================================================
+     */
+    const storyPacks = [
+      // PACK 0: Club Expo Sound Crisis -> Rain Shift to Room 204 -> Tight $50 Budget
+      {
+        packName: "劇本 A：社團博覽會音響危機",
+        vaultVerify: {
+          question: "🛡️ 高階雙重驗證：第二關中為什麼改去 Room 204，且活動分成幾場舉行？",
+          options: ["禮堂太大 / 合併 1 場", "中午會下雨 / 分成 2 場", "冷氣故障 / 改為線上"],
+          correctIdx: 1,
+          wrongHint: "❌ 雙重驗證答錯（扣除 8 秒）！回想一下第二關最終改去哪間教室、分成幾場？"
+        },
+        stages: {
+          1: {
+            title: "關卡 1：基礎主旨與兩步排序 (★☆☆ Easy Starter)",
+            difficultyLabel: "★☆☆ EASY 入門 (CEFR A2)",
+            difficultyClass: "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40",
+            problem: "【入門難度】句型極簡、語速放慢，第一步已為你鎖定，只需排出後續 2 個事件順序。",
+            duration: "~24s Audio",
+            tip: "入門提示：句型非常直白！先聽發生什麼事，再聽他們決定改去哪裡。",
+            unlockDigit: "7",
+            lines: [
+              { speaker: "Leo (President)", gender: "male", rateMod: 0.88, text: "Hi Maya! Bad news. The speakers in the main hall are broken." },
+              { speaker: "Maya (Coordinator)", gender: "female", rateMod: 0.88, text: "Oh no! What should we do for the Club Expo?" },
+              { speaker: "Leo (President)", gender: "male", rateMod: 0.88, text: "First, I will call a quick meeting. Second, we will move the show to the outdoor courtyard." }
+            ],
+            sequenceCards: [
+              { id: "C1", order: 1, textEn: "The speakers in the main hall break.", textZh: "主禮堂的喇叭音響故障（已鎖定為第一步）" },
+              { id: "C3", order: 3, textEn: "They move the show to the outdoor courtyard.", textZh: "決定將開幕秀移至戶外中庭舉行" },
+              { id: "C2", order: 2, textEn: "Leo calls a quick meeting.", textZh: "Leo 宣布召開簡短緊急會議" }
+            ]
+          },
+          2: {
+            title: "關卡 2：連音轉折與決策修正 (★★☆ Medium Shift)",
+            difficultyLabel: "★★☆ MEDIUM 進階 (CEFR B1)",
+            difficultyClass: "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/40",
+            problem: "【進階難度】接續第一關的戶外中庭計畫！講者以自然連音（gonna, actually, instead）臨時推翻前案。",
+            duration: "~38s Audio",
+            tip: "進階提示：注意快語速連音轉折，將下方的「3 項執行參數」全部切換成最新方案！",
+            unlockDigit: "3",
+            lines: [
+              { speaker: "Maya (Coordinator)", gender: "female", rateMod: 1.0, text: "Okay, I just checked the weather, and honestly, it's gonna rain around noon tomorrow. So moving the show to the courtyard is totally out." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.0, text: "Ugh, you're kidding! What are we supposed to do now?" },
+              { speaker: "Maya (Coordinator)", gender: "female", rateMod: 1.0, text: "Actually, we're gonna split the event into two smaller sessions in Room 204 instead, since it already has built-in speakers." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.0, text: "Smart move! Let's cancel the courtyard flyers right away." }
+            ],
+            switches: [
+              {
+                key: "reason",
+                label: "變更原因 (Reason for Shift)",
+                options: ["無變更 (No Issue)", "中午將下雨 (Rain at Noon)", "餐廳客滿 (Cafeteria Full)"],
+                correctIdx: 1
+              },
+              {
+                key: "venue",
+                label: "最新場地 (Revised Venue)",
+                options: ["戶外中庭 (Outdoor Courtyard)", "二樓餐廳 (2F Cafeteria)", "204 教室 (Room 204)"],
+                correctIdx: 2
+              },
+              {
+                key: "format",
+                label: "活動形式 (Event Format)",
+                options: ["單一大型秀 (Single Big Show)", "分兩場小型場次 (Two Smaller Sessions)", "線上直播 (Online Stream)"],
+                correctIdx: 1
+              }
+            ],
+            shadowSentence: "We're gonna split the event into two smaller sessions in Room 204 instead, since it already has built-in speakers.",
+            shadowChunks: [
+              { id: "sc3", order: 3, text: "two smaller sessions" },
+              { id: "sc1", order: 1, text: "We're gonna split" },
+              { id: "sc5", order: 5, text: "since it already has built-in speakers." },
+              { id: "sc2", order: 2, text: "the event into" },
+              { id: "sc4", order: 4, text: "in Room 204 instead," }
+            ]
+          },
+          3: {
+            title: "關卡 3：弦外之音判讀 ＋ $50 極限協商 (★★★ Hard Challenge)",
+            difficultyLabel: "★★★ HARD 挑戰 (CEFR B1+–B2)",
+            difficultyClass: "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-500/50",
+            problem: "【高階挑戰】接續 Room 204 雙場次計畫！聽出財務長委婉猶豫背後的資金壓力，並在極限 $50 內達成協議。",
+            duration: "~44s Audio",
+            tip: "高階挑戰：語速加快且充滿委婉語氣詞！精準鎖定猶豫線索並把總花費壓在 $50 以內。",
+            unlockDigit: "9",
+            lines: [
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.05, text: "Hey Sam, since we're running two sessions in Room 204, we'll need extra catering boxes and custom banners for both groups. Can you approve that?" },
+              { speaker: "Sam (Treasurer)", gender: "female", rateMod: 0.96, pitchMod: 0.92, text: "Well... I mean, it sounds like a great idea in theory, and I really appreciate all your hard work... it's just that our emergency fund is already stretched pretty thin." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.05, text: "Oh, so you're saying we can't afford both?" },
+              { speaker: "Sam (Treasurer)", gender: "female", rateMod: 0.96, pitchMod: 0.92, text: "I'd love to say yes, honestly, but if we spend it all on food and banners now, we won't have anything left for next month's workshop." }
+            ],
+            clueChips: [
+              { id: "k1", text: "\"sounds like a great idea\"", isHesitation: false },
+              { id: "k2", text: "\"Well... I mean... it's just that... stretched pretty thin\"", isHesitation: true },
+              { id: "k3", text: "\"running two sessions in Room 204\"", isHesitation: false }
+            ],
+            attitudeTags: [
+              { id: "a1", text: "爽快答應全額補助", correct: false },
+              { id: "a2", text: "表面客氣肯定，實則因預算吃緊委婉拒絕", correct: true },
+              { id: "a3", text: "要求直接取消所有社團表演", correct: false }
+            ],
+            budgetCap: 50,
+            budgetItems: [
+              { id: "b1", nameEn: "Custom Printed Banners", nameZh: "訂製實體布條", cost: 120, category: "promo", active: true },
+              { id: "b2", nameEn: "Digital QR Code Posters", nameZh: "數位 QR Code 海報", cost: 0, category: "promo", active: false },
+              { id: "b3", nameEn: "Full Catering Meal Boxes", nameZh: "全套精緻餐盒", cost: 150, category: "food", active: true },
+              { id: "b4", nameEn: "Bottled Water & Light Snacks", nameZh: "瓶裝水與輕食點心", cost: 45, category: "food", active: false }
+            ]
+          }
+        }
+      },
+
+      // PACK 1: Keynote Speaker Flight Delay -> Time Swap to Gym -> Tight $40 Tech Budget
+      {
+        packName: "劇本 B：國際論壇講者班機延誤危機",
+        vaultVerify: {
+          question: "🛡️ 高階雙重驗證：第二關中活動最終改去哪裡，且如何調整時段？",
+          options: ["圖書館 / 延後兩天", "體育館 / 演講與工作坊對調", "學生餐廳 / 取消演講"],
+          correctIdx: 1,
+          wrongHint: "❌ 雙重驗證答錯（扣除 8 秒）！回想一下第二關最終改去哪個場地、如何調整時段？"
+        },
+        stages: {
+          1: {
+            title: "關卡 1：基礎主旨與兩步排序 (★☆☆ Easy Starter)",
+            difficultyLabel: "★☆☆ EASY 入門 (CEFR A2)",
+            difficultyClass: "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40",
+            problem: "【入門難度】句型極簡、語速放慢，第一步已為你鎖定，只需排出後續 2 個事件順序。",
+            duration: "~24s Audio",
+            tip: "入門提示：聽清楚講者發生了什麼事，以及他們先做了什麼決定。",
+            unlockDigit: "4",
+            lines: [
+              { speaker: "Leo (President)", gender: "male", rateMod: 0.88, text: "Maya, our guest speaker just called. His morning flight is delayed by three hours." },
+              { speaker: "Maya (Coordinator)", gender: "female", rateMod: 0.88, text: "Oh no! He cannot make the 9 AM speech then." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 0.88, text: "Yes. First, we will move his speech to 2 PM. Second, I will update the online schedule." }
+            ],
+            sequenceCards: [
+              { id: "C1", order: 1, textEn: "The guest speaker's morning flight is delayed.", textZh: "主講嘉賓的早班飛機延誤三小時（已鎖定為第一步）" },
+              { id: "C3", order: 3, textEn: "Leo updates the online event schedule.", textZh: "Leo 更新線上活動時間表" },
+              { id: "C2", order: 2, textEn: "They move his speech to 2 PM.", textZh: "決定將他的演講延後到下午兩點" }
+            ]
+          },
+          2: {
+            title: "關卡 2：連音轉折與決策修正 (★★☆ Medium Shift)",
+            difficultyLabel: "★★☆ MEDIUM 進階 (CEFR B1)",
+            difficultyClass: "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/40",
+            problem: "【進階難度】接續第一關的下午兩點演講方案！講者以連音說明下午場地衝突，必須臨時調整。",
+            duration: "~38s Audio",
+            tip: "進階提示：注意快語速連音轉折，將下方的「3 項執行參數」全部切換成最新方案！",
+            unlockDigit: "8",
+            lines: [
+              { speaker: "Maya (Coordinator)", gender: "female", rateMod: 1.0, text: "Wait a second, Leo! Another club already booked the lecture hall at 2 PM, so simply pushing his speech back won't work." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.0, text: "Seriously? Where are we gonna put two hundred students?" },
+              { speaker: "Maya (Coordinator)", gender: "female", rateMod: 1.0, text: "Actually, we're gonna swap the morning workshop with his afternoon speech in the main gym instead, since the gym is free all day." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.0, text: "Great idea! Let's notify the workshop host right now." }
+            ],
+            switches: [
+              {
+                key: "reason",
+                label: "變更原因 (Reason for Shift)",
+                options: ["講者生病 (Speaker Sick)", "下午演講廳已被借走 (Hall Booked at 2 PM)", "冷氣維修 (AC Repair)"],
+                correctIdx: 1
+              },
+              {
+                key: "venue",
+                label: "最新場地 (Revised Venue)",
+                options: ["原演講廳 (Lecture Hall)", "主體育館 (Main Gym)", "戶外操場 (Sports Field)"],
+                correctIdx: 1
+              },
+              {
+                key: "format",
+                label: "時段調整方式 (Schedule Shift)",
+                options: ["演講與工作坊對調 (Swap Workshop & Speech)", "取消工作坊 (Cancel Workshop)", "改期下週 (Next Week)"],
+                correctIdx: 0
+              }
+            ],
+            shadowSentence: "We're gonna swap the morning workshop with his afternoon speech in the main gym instead, since the gym is free all day.",
+            shadowChunks: [
+              { id: "sc3", order: 3, text: "with his afternoon speech" },
+              { id: "sc1", order: 1, text: "We're gonna swap" },
+              { id: "sc5", order: 5, text: "since the gym is free all day." },
+              { id: "sc2", order: 2, text: "the morning workshop" },
+              { id: "sc4", order: 4, text: "in the main gym instead," }
+            ]
+          },
+          3: {
+            title: "關卡 3：弦外之音判讀 ＋ $40 極限協商 (★★★ Hard Challenge)",
+            difficultyLabel: "★★★ HARD 挑戰 (CEFR B1+–B2)",
+            difficultyClass: "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-500/50",
+            problem: "【高階挑戰】接續移師體育館的決定！體育館回音大需要設備，聽出財務長的猶豫並在 $40 內談妥。",
+            duration: "~44s Audio",
+            tip: "高階挑戰：預算上限僅 $40！精準鎖定猶豫線索並取消高價設備與精裝手冊。",
+            unlockDigit: "2",
+            lines: [
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.05, text: "Hey Sam, since we're moving to the main gym, we want to rent a pro stage mixer and print glossy booklets for everyone. Can we pay for that?" },
+              { speaker: "Sam (Treasurer)", gender: "female", rateMod: 0.96, pitchMod: 0.92, text: "Um... well, I see why you want good audio, and I appreciate your quick thinking... it's just that our club balance is running dangerously low." },
+              { speaker: "Leo (President)", gender: "male", rateMod: 1.05, text: "So renting extra gear and printing booklets is out of the question?" },
+              { speaker: "Sam (Treasurer)", gender: "female", rateMod: 0.96, pitchMod: 0.92, text: "Honestly, yes. If we blow our remaining cash on rentals and printing today, we won't be able to cover next week's tournament fees." }
+            ],
+            clueChips: [
+              { id: "k1", text: "\"I see why you want good audio\"", isHesitation: false },
+              { id: "k2", text: "\"Um... well... it's just that... running dangerously low\"", isHesitation: true },
+              { id: "k3", text: "\"moving to the main gym\"", isHesitation: false }
+            ],
+            attitudeTags: [
+              { id: "a1", text: "同意租借全套專業音響", correct: false },
+              { id: "a2", text: "肯定用心但因餘額見底而委婉拒絕開銷", correct: true },
+              { id: "a3", text: "提議直接取消主講嘉賓演講", correct: false }
+            ],
+            budgetCap: 40,
+            budgetItems: [
+              { id: "b1", nameEn: "Glossy Printed Booklets", nameZh: "全彩精裝紙本手冊", cost: 110, category: "promo", active: true },
+              { id: "b2", nameEn: "PDF Program via QR Code", nameZh: "免費雲端 PDF 議程碼", cost: 0, category: "promo", active: false },
+              { id: "b3", nameEn: "Pro Stage Mixer Rental", nameZh: "外租專業舞台混音器", cost: 160, category: "food", active: true },
+              { id: "b4", nameEn: "Borrow School Portable Mic", nameZh: "借用學校無線麥克風電池組", cost: 35, category: "food", active: false }
+            ]
+          }
+        }
+      }
+    ];
+
+    let currentPackIndex = 0;
+    let scenarios = JSON.parse(JSON.stringify(storyPacks[0].stages));
+    let apiKey = localStorage.getItem("gemini_api_key") || "";
+    let sfxEnabled = true;
+    let audioCtx = null;
+
+    function playSfx(type) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "click" || type === "snap") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(type === "snap" ? 860 : 640, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === "speed") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(780, now + 0.06);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === "correct" || type === "digit") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.1);
+          if (type === "digit") osc.frequency.setValueAtTime(1174.66, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === "wrong" || type === "locked") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(135, now + 0.22);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === "victory") {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.11);
+            g.gain.setValueAtTime(0.16, now + idx * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.5);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.11);
+            o.stop(now + idx * 0.11 + 0.5);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById("sfx-toggle");
+      if (btn) {
+        btn.textContent = sfxEnabled ? "🔊 音效" : "🔇 靜音";
+        btn.className = sfxEnabled
+          ? "btn-tap px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 transition"
+          : "btn-tap px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-500 transition";
+      }
+      if (sfxEnabled) playSfx("click");
+    }
+
+    function saveApiKey() {
+      const input = document.getElementById("gemini-api-key");
+      if (!input) return;
+      apiKey = input.value.trim();
+      localStorage.setItem("gemini_api_key", apiKey);
+      const badge = document.getElementById("ai-mode-badge");
+      if (badge) badge.textContent = apiKey ? "AI CUSTOM" : "READY";
+      playSfx("correct");
+      showInlineToast(apiKey ? "✅ 已儲存 Gemini API Key！" : "已清除自訂金鑰，將使用內建劇本庫。", "emerald");
+    }
+
+    async function callGeminiJSON(promptText) {
+      if (!apiKey) return null;
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function copyGameLink() {
+      playSfx("click");
+      const tempInput = document.createElement("input");
+      tempInput.value = window.location.href;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+      showInlineToast("🔗 已複製目前遊戲頁面連結！", "sky");
+    }
+
+    async function regenerateWholeStoryPack() {
+      playSfx("click");
+      stopAudio();
+      const btn = document.getElementById("btn-ai-regen");
+      btn.disabled = true;
+      btn.textContent = "⏳ 生成整套劇本中...";
+
+      let appliedAiPack = false;
+      if (apiKey) {
+        const prompt = `Create a coherent 3-stage English listening escape game story pack about a campus club event emergency, with progressive difficulty:
+- Stage 1 (Easy A2, ~25 words): Simple short sentences introducing the initial problem and 2 immediate steps, plus 3 chronological cards (order 1, 2, 3).
+- Stage 2 (Medium B1, ~55 words): Continues Stage 1! A new obstacle cancels Stage 1's plan using connected speech ("gonna", "actually", "instead"), plus 3 revision switches (each with 3 options and correctIdx) and 1 key shadowing sentence.
+- Stage 3 (Hard B1+/B2, ~65 words): Continues Stage 2! Asking Treasurer Sam for money for Stage 2's new plan; Sam hesitates politely ("Well...", "it's just that...").
+- vaultVerify: A verification question about Stage 2's final decision with 3 Traditional Chinese options and correctIdx.
+All labels/explanations in Traditional Chinese, dialogue in natural English. Return JSON.`;
+
+        const res = await callGeminiJSON(prompt);
+        if (res && res.stages && res.stages[1] && res.stages[2] && res.stages[3] && res.vaultVerify) {
+          storyPacks.push({
+            packName: res.packName || "AI 原創連貫劇本",
+            vaultVerify: res.vaultVerify,
+            stages: res.stages
+          });
+          currentPackIndex = storyPacks.length - 1;
+          appliedAiPack = true;
+        }
+      }
+
+      if (!appliedAiPack) {
+        currentPackIndex = (currentPackIndex + 1) % storyPacks.length;
+      }
+
+      btn.disabled = false;
+      btn.textContent = "✨ 換整套新劇本";
+
+      scenarios = JSON.parse(JSON.stringify(storyPacks[currentPackIndex].stages));
+      unlockedDigits = [null, null, null];
+      stagePlayCount = [0, 0, 0];
+      stageAudioStarted = [false, false, false];
+      stage2Step1Completed = false;
+      stage3Step1Completed = false;
+      stage2Step = 1;
+      stage3Step = 1;
+      stage2SwitchState = [0, 0, 0];
+      stage2SelectedChunks = [];
+      stage3SelectedClue = null;
+      stage3SelectedAttitude = null;
+      const firstCard = scenarios[1].sequenceCards.find(c => c.order === 1) || scenarios[1].sequenceCards[0];
+      stage1SelectedOrder = firstCard ? [firstCard.id] : [];
+
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById(`digit-${i}`);
+        if (el) {
+          el.textContent = "?";
+          el.className = "w-6 h-7 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-slate-500 font-extrabold";
+        }
+      }
+
+      showInlineToast(`✨ 已切換至「${storyPacks[currentPackIndex].packName}」，三關劇情與金庫驗證已同步更新！`, "emerald");
+      startStage(1);
+    }
+
+    function downloadStandaloneHTML() {
+      playSfx("click");
+      const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "code_red_listening_game.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+      showInlineToast("⬇️ 已下載獨立網頁檔 code_red_listening_game.html！", "emerald");
+    }
+
+    /**
+     * ============================================================================
+     * 5. GAME STATE & SPEECH ENGINE (0.85x & 1.0x ONLY)
+     * ============================================================================
+     */
+    let currentStage = 1;
+    let playbackRate = 1.0; // Strictly 0.85 or 1.0
+    let isPlaying = false;
+    let playbackToken = 0;
+    let currentLineIndex = 0;
+    let transcriptVisible = false;
+    let stagePlayCount = [0, 0, 0]; // 追蹤每一關已完整播放的次數（需 >= 1 才能解鎖逐字稿與提交任務）
+    let stageAudioStarted = [false, false, false]; // 追蹤每一關是否已啟動聆聽（防止未聽直接盲猜通關）
+    let unlockedDigits = [null, null, null];
+    let stage2Step1Completed = false; // 嚴格鎖定關卡 2A 必須通過才能進入 2B
+    let stage3Step1Completed = false; // 嚴格鎖定關卡 3A 必須通過才能進入 3B
+    let stage1SelectedOrder = ["C1"]; // 第一關入門難度：預先鎖定第一步起因 (C1)，玩家只需排後續兩步！
+    let stage2SwitchState = [0, 0, 0]; // Selected option index for each switch
+    let stage2Step = 1; // 1: Switchboard, 2: Slow Shadowing / Chunk Builder
+    let stage2UseMic = false; // 預設使用無麥克風「連音詞塊拼圖」，可隨時切換回麥克風跟讀
+    let stage2SelectedChunks = [];
+    let stage3SelectedClue = null;
+    let stage3SelectedAttitude = null;
+    let stage3Step = 1; // 1: Vocal Clue Pairing, 2: Budget Balancer
+    let showCustomNegoInput = false;
+    let vaultInput = "";
+    let vaultVerifyChoice = null;
+    let vaultSecondsLeft = 60;
+    let vaultTimerInterval = null;
+    let transcriptPeekCount = 0;
+
+    function setPlaybackRate(rate) {
+      playSfx("speed");
+      playbackRate = rate;
+
+      document.querySelectorAll(".speed-btn").forEach(btn => {
+        btn.classList.remove("border-red-500", "bg-red-600", "text-white");
+        btn.classList.add("border-slate-700", "bg-slate-800", "text-slate-300");
+      });
+
+      const activeBtn = document.getElementById(`speed-${rate}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("border-slate-700", "bg-slate-800", "text-slate-300");
+        activeBtn.classList.add("border-red-500", "bg-red-600", "text-white");
+      }
+
+      if (isPlaying) {
+        const resumeFrom = currentLineIndex;
+        stopAudio();
+        setTimeout(() => playCurrentDialogue(resumeFrom), 90);
+      }
+    }
+
+    function stopAudio() {
+      playbackToken++;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      isPlaying = false;
+      const wave = document.getElementById("waveform");
+      if (wave) wave.classList.remove("playing");
+      const statusEl = document.getElementById("speaker-status");
+      if (statusEl && statusEl.textContent.startsWith("🎙️")) {
+        statusEl.textContent = "播放已暫停 / 停止";
+      }
+    }
+
+    function speakSingleLine(text, gender = "male", customRate = null, customPitch = null) {
+      return new Promise((resolve) => {
+        if (!("speechSynthesis" in window)) {
+          setTimeout(resolve, 1400);
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-US";
+        const voices = window.speechSynthesis.getVoices();
+        const enVoices = voices.filter(v => v.lang.startsWith("en"));
+        if (enVoices.length > 0) {
+          const matched = enVoices.find(v =>
+            gender === "female"
+              ? /female|samantha|victoria|zira|karen|google us english/i.test(v.name)
+              : /male|daniel|alex|david|mark|google uk english male/i.test(v.name)
+          );
+          utter.voice = matched || enVoices[0];
+        }
+        utter.rate = customRate || playbackRate;
+        utter.pitch = customPitch || (gender === "female" ? 1.12 : 0.94);
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    async function playCurrentDialogue(startIdx = 0) {
+      playSfx("click");
+      stopAudio();
+      await new Promise(r => setTimeout(r, 60));
+
+      const myToken = ++playbackToken;
+      isPlaying = true;
+      stageAudioStarted[currentStage - 1] = true;
+      const wave = document.getElementById("waveform");
+      const statusEl = document.getElementById("speaker-status");
+      wave.classList.add("playing");
+
+      const lines = scenarios[currentStage].lines;
+      for (let i = startIdx; i < lines.length; i++) {
+        if (myToken !== playbackToken) return;
+        currentLineIndex = i;
+        const line = lines[i];
+        statusEl.textContent = `🎙️ 正在發話：${line.speaker} (${playbackRate}x)`;
+        const effectiveRate = line.rateMod ? +(playbackRate * line.rateMod).toFixed(2) : playbackRate;
+        await speakSingleLine(line.text, line.gender, effectiveRate, line.pitchMod || null);
+        if (myToken !== playbackToken) return;
+        await new Promise(r => setTimeout(r, 220));
+      }
+
+      if (myToken === playbackToken) {
+        isPlaying = false;
+        currentLineIndex = 0;
+        wave.classList.remove("playing");
+        stagePlayCount[currentStage - 1] += 1;
+        updateTranscriptButtonState();
+        renderStageTask();
+        statusEl.textContent = "✅ 音檔播放完畢（任務作答與逐字稿均已解鎖！）";
+      }
+    }
+
+    function updateTranscriptButtonState() {
+      const btn = document.getElementById("btn-transcript");
+      if (!btn) return;
+      const isUnlocked = stagePlayCount[currentStage - 1] >= 1;
+      if (!isUnlocked) {
+        btn.className = "btn-tap px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-500 cursor-not-allowed transition flex items-center gap-1.5";
+        btn.innerHTML = "<span>🔒</span><span>逐字稿 (第2次聆聽解鎖)</span>";
+      } else {
+        btn.className = "btn-tap px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 transition flex items-center gap-1.5";
+        btn.innerHTML = transcriptVisible ? "<span>🙈</span><span>隱藏逐字稿</span>" : "<span>📄</span><span>逐字稿</span>";
+      }
+    }
+
+    function playShadowSentence() {
+      playSfx("click");
+      stopAudio();
+      const target = scenarios[2].shadowSentence;
+      const wave = document.getElementById("waveform");
+      const statusEl = document.getElementById("speaker-status");
+      wave.classList.add("playing");
+      statusEl.textContent = "🐢 0.85x 連音慢速示範中...";
+      speakSingleLine(target, "female", 0.85, 1.05).then(() => {
+        wave.classList.remove("playing");
+        statusEl.textContent = "請點擊麥克風跟讀，或直接勾選完成練習";
+      });
+    }
+
+    function toggleTranscript() {
+      if (stagePlayCount[currentStage - 1] < 1) {
+        playSfx("locked");
+        showInlineToast("🔒 盲聽保護中！請先完整聽完第一遍音檔，於第二次聆聽時才會解鎖逐字稿。", "amber");
+        return;
+      }
+      playSfx("click");
+      transcriptVisible = !transcriptVisible;
+      if (transcriptVisible) {
+        transcriptPeekCount += 1;
+      }
+      const box = document.getElementById("transcript-box");
+      if (transcriptVisible) {
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+      updateTranscriptButtonState();
+    }
+
+    /**
+     * ============================================================================
+     * 6. VOICE RECOGNITION (USED IN STAGE 2B SHADOWING & OPTIONAL STAGE 3B)
+     * ============================================================================
+     */
+    function startVoiceInput(targetInputId, btnElement) {
+      playSfx("click");
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showInlineToast("此裝置無內建語音辨識，可直接輸入或點擊快速完成鍵！", "amber");
+        document.getElementById(targetInputId)?.focus();
+        return;
+      }
+
+      const recognition = new SpeechRec();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+
+      btnElement.classList.add("mic-active", "bg-red-600", "border-red-300");
+      const originalHtml = btnElement.innerHTML;
+      btnElement.innerHTML = "🎙️ 聆聽中...請說英文";
+
+      recognition.onresult = (event) => {
+        const spokenText = event.results[0][0].transcript;
+        const inputEl = document.getElementById(targetInputId);
+        if (inputEl) inputEl.value = spokenText;
+        playSfx("correct");
+      };
+
+      recognition.onerror = () => {
+        showInlineToast("未偵測到清晰語音，可再試一次或直接點擊完成按鈕。", "amber");
+      };
+
+      recognition.onend = () => {
+        btnElement.classList.remove("mic-active", "bg-red-600", "border-red-300");
+        btnElement.innerHTML = originalHtml;
+      };
+
+      recognition.start();
+    }
+
+    function showInlineToast(msg, color = "sky") {
+      const existing = document.getElementById("inline-toast");
+      if (existing) existing.remove();
+      const colors = {
+        sky: "bg-sky-900/95 border-sky-400 text-sky-100",
+        amber: "bg-amber-900/95 border-amber-400 text-amber-100",
+        emerald: "bg-emerald-900/95 border-emerald-400 text-emerald-100",
+        red: "bg-red-900/95 border-red-400 text-red-100"
+      };
+      const div = document.createElement("div");
+      div.id = "inline-toast";
+      div.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-bold max-w-[92vw] text-center animate-in ${colors[color] || colors.sky}`;
+      div.textContent = msg;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 3200);
+    }
+
+    /**
+     * ============================================================================
+     * 7. STAGE NAVIGATION & OPTIONAL AI REGENERATION
+     * ============================================================================
+     */
+    function updateStepperTabs() {
+      const labels = ["1. 事件排序", "2. 決策修正", "3. 預算協商"];
+      for (let i = 1; i <= 3; i++) {
+        const tab = document.getElementById(`tab-${i}`);
+        const isDone = unlockedDigits[i - 1] !== null;
+        const isUnlocked = i === 1 || unlockedDigits[i - 2] !== null;
+        const isActive = currentStage === i;
+
+        if (isActive) {
+          tab.className = "btn-tap py-2.5 px-2 rounded-xl text-xs font-extrabold border border-red-400 bg-red-500/20 text-white shadow text-center";
+          tab.textContent = `🔓 ${labels[i - 1]}`;
+        } else if (isDone) {
+          tab.className = "btn-tap py-2.5 px-2 rounded-xl text-xs font-bold border border-emerald-500/50 bg-emerald-950/50 text-emerald-300 text-center";
+          tab.textContent = `✅ ${labels[i - 1]}`;
+        } else if (isUnlocked) {
+          tab.className = "btn-tap py-2.5 px-2 rounded-xl text-xs font-bold border border-sky-500/50 bg-sky-950/40 text-sky-200 text-center";
+          tab.textContent = `🔓 ${labels[i - 1]}`;
+        } else {
+          tab.className = "py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-800/90 bg-slate-950/80 text-slate-600 cursor-not-allowed text-center";
+          tab.textContent = `🔒 ${labels[i - 1]}`;
+        }
+      }
+    }
+
+    function jumpToStage(stageNum) {
+      const isUnlocked = stageNum === 1 || unlockedDigits[stageNum - 2] !== null;
+      if (!isUnlocked) {
+        playSfx("locked");
+        showInlineToast(`🔒 關卡 ${stageNum} 尚未解鎖！必須先通過前一關取得密碼才能前進。`, "red");
+        return;
+      }
+      playSfx("click");
+      startStage(stageNum);
+    }
+
+    function startStage(stageNum) {
+      const isUnlocked = stageNum === 1 || unlockedDigits[stageNum - 2] !== null;
+      if (!isUnlocked) {
+        playSfx("locked");
+        showInlineToast(`🔒 關卡 ${stageNum} 尚未解鎖！請先完成關卡 ${stageNum - 1}。`, "red");
+        return;
+      }
+      stopAudio();
+      currentStage = stageNum;
+      currentLineIndex = 0;
+      transcriptVisible = false;
+      showCustomNegoInput = false;
+
+      document.getElementById("screen-intro").classList.add("hidden");
+      document.getElementById("screen-victory").classList.add("hidden");
+      document.getElementById("screen-stage").classList.remove("hidden");
+
+      document.getElementById("transcript-box").classList.add("hidden");
+      updateTranscriptButtonState();
+
+      const data = scenarios[stageNum];
+      document.getElementById("stage-badge").textContent = `STAGE 0${stageNum} / 03`;
+      const diffEl = document.getElementById("stage-difficulty");
+      if (diffEl && data.difficultyLabel) {
+        diffEl.textContent = data.difficultyLabel;
+        diffEl.className = data.difficultyClass;
+      }
+      document.getElementById("stage-title").textContent = data.title;
+      document.getElementById("stage-problem").textContent = data.problem;
+      document.getElementById("stage-duration").textContent = data.duration;
+      document.getElementById("stage-tip").textContent = data.tip;
+      document.getElementById("speaker-status").textContent = "點擊「▶ 播放音檔」開始監聽";
+
+      renderTranscriptBox();
+      updateStepperTabs();
+      renderStageTask();
+
+      setTimeout(() => playCurrentDialogue(0), 220);
+    }
+
+    function renderTranscriptBox() {
+      const data = scenarios[currentStage];
+      const tContent = document.getElementById("transcript-content");
+      tContent.innerHTML = data.lines.map(l => `
+        <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+          <span class="font-bold text-red-400">${l.speaker}:</span>
+          <span class="text-slate-200">${l.text}</span>
+        </div>
+      `).join("");
+    }
+
+    async function regenerateDialogueWithAI() {
+      playSfx("click");
+      stopAudio();
+      const btn = document.getElementById("btn-ai-regen");
+      btn.disabled = true;
+      btn.textContent = "⏳ 生成中...";
+
+      const prompts = {
+        1: `Generate a concise 85-100 word (~38s) 4-line campus club event emergency dialogue between Leo (President, male) and Maya (Coordinator, female), plus 3 chronological event cards (order 1, 2, 3) with English and Traditional Chinese summaries. Return JSON.`,
+        2: `Generate a concise 85-100 word (~38s) 4-line dialogue where Maya (female) and Leo (male) revise their club event plan using connected speech ("gonna", "actually", "instead"), plus 1 key shadowing sentence. Return JSON.`,
+        3: `Generate a concise 85-100 word (~38s) 4-line dialogue where Leo (male) asks Sam (Treasurer, female) for extra budget and Sam uses polite hesitation ("Well...", "it's just that..."). Return JSON.`
+      };
+
+      const schema = {
+        type: "OBJECT",
+        properties: {
+          lines: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                speaker: { type: "STRING" },
+                gender: { type: "STRING" },
+                text: { type: "STRING" }
+              },
+              required: ["speaker", "gender", "text"]
+            }
+          },
+          sequenceCards: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                id: { type: "STRING" },
+                order: { type: "INTEGER" },
+                textEn: { type: "STRING" },
+                textZh: { type: "STRING" }
+              },
+              required: ["id", "order", "textEn", "textZh"]
+            }
+          },
+          shadowSentence: { type: "STRING" }
+        },
+        required: ["lines"]
+      };
+
+      const res = await callGeminiJSON(prompts[currentStage], schema);
+      btn.disabled = false;
+      btn.textContent = "✨ 換新題";
+
+      if (res && Array.isArray(res.lines) && res.lines.length >= 3) {
+        scenarios[currentStage].lines = res.lines.map(l => ({
+          ...l,
+          rateMod: l.speaker.includes("Sam") ? 0.9 : 1.0,
+          pitchMod: l.speaker.includes("Sam") ? 0.92 : null
+        }));
+        if (currentStage === 1 && Array.isArray(res.sequenceCards) && res.sequenceCards.length === 3) {
+          scenarios[1].sequenceCards = res.sequenceCards;
+          const firstCard = res.sequenceCards.find(c => c.order === 1) || res.sequenceCards[0];
+          stage1SelectedOrder = firstCard ? [firstCard.id] : [];
+        } else if (currentStage === 2 && res.shadowSentence) {
+          scenarios[2].shadowSentence = res.shadowSentence;
+          const words = res.shadowSentence.split(/\s+/);
+          const chunkSize = Math.max(2, Math.ceil(words.length / 5));
+          const newChunks = [];
+          for (let i = 0; i < words.length; i += chunkSize) {
+            newChunks.push({
+              id: `sc_${newChunks.length + 1}`,
+              order: newChunks.length + 1,
+              text: words.slice(i, i + chunkSize).join(" ")
+            });
+          }
+          scenarios[2].shadowChunks = newChunks.sort(() => Math.random() - 0.5);
+          stage2SelectedChunks = [];
+        }
+        renderTranscriptBox();
+        renderStageTask();
+        showInlineToast("✨ AI 已生成全新情境對話！", "emerald");
+        playCurrentDialogue(0);
+      } else {
+        showInlineToast("目前使用內建精選劇本，點擊播放即可挑戰！", "sky");
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 8. STAGE TASK RENDERING & INTERACTIONS (TIMELINE SORTER + SWITCHBOARD + BUDGET BALANCER)
+     * ============================================================================
+     */
+    function renderStageTask() {
+      const container = document.getElementById("task-container");
+
+      if (currentStage === 1) {
+        const hasListened = stagePlayCount[0] >= 1;
+        const cards = scenarios[1].sequenceCards;
+        const slots = [0, 1, 2].map(slotIdx => {
+          const cardId = stage1SelectedOrder[slotIdx];
+          return cards.find(c => c.id === cardId) || null;
+        });
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold mono text-red-400">STAGE 1 PUZZLE // CAUSAL TIMELINE SORTER</span>
+              <button type="button" onclick="resetStage1Order()" class="btn-tap text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold">
+                ↺ 清空重排
+              </button>
+            </div>
+            ${!hasListened ? `<div class="p-3 rounded-xl bg-amber-950/80 border border-amber-500/40 text-amber-200 text-xs font-bold">🎧 任務鎖定中：請先完整聽完上方本關語音通訊（100% 播放完畢），才能提交任務驗證！</div>` : ""}
+            <h3 class="text-base sm:text-lg font-extrabold text-white">請依事件發生的「因果先後順序 (1 → 2 → 3)」點擊下方事件卡填入時間軸：</h3>
+
+            <!-- 3 Numbered Timeline Drop Slots -->
+            <div class="grid sm:grid-cols-3 gap-2.5">
+              ${slots.map((placed, idx) => `
+                <div onclick="removeSlotItem(${idx})" class="p-3 rounded-2xl border-2 ${placed ? (idx === 0 ? "border-emerald-500/60 bg-emerald-950/20" : "border-red-400/80 bg-red-950/30 cursor-pointer") : "border-dashed border-slate-700 bg-slate-950/60"} min-h-[84px] flex flex-col justify-between transition">
+                  <div class="flex items-center justify-between">
+                    <span class="mono text-[11px] font-black px-2 py-0.5 rounded bg-slate-800 ${idx === 0 ? "text-emerald-400" : "text-red-400"}">STEP 0${idx + 1}</span>
+                    ${placed ? `<span class="text-[10px] text-slate-400">${idx === 0 ? "🔒 起始事件" : "點擊移除"}</span>` : ""}
+                  </div>
+                  ${
+                    placed
+                      ? `<div class="mt-1.5"><p class="text-xs font-bold text-white leading-snug">${placed.textEn}</p><p class="text-[11px] text-slate-400 mt-0.5">${placed.textZh}</p></div>`
+                      : `<p class="text-xs text-slate-500 mt-2">點擊下方事件卡放入第 ${idx + 1} 步</p>`
+                  }
+                </div>
+              `).join("")}
+            </div>
+
+            <!-- Available Shuffled Cards -->
+            <div class="space-y-2 pt-1">
+              <div class="text-[11px] text-slate-400 font-semibold">待排列事件卡（點擊加入時間軸）：</div>
+              ${cards.map(c => {
+                const isUsed = stage1SelectedOrder.includes(c.id);
+                return `
+                  <button type="button" ${isUsed ? "disabled" : ""} onclick="pickSequenceCard('${c.id}')"
+                    class="btn-tap w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between gap-3 ${
+                      isUsed
+                        ? "bg-slate-950/40 border-slate-800/60 opacity-40 cursor-not-allowed"
+                        : "bg-slate-950 hover:bg-slate-800/90 border-slate-700 hover:border-red-400/70"
+                    }">
+                    <div>
+                      <p class="text-xs sm:text-sm font-bold text-slate-100">${c.textEn}</p>
+                      <p class="text-xs text-slate-400 mt-0.5">${c.textZh}</p>
+                    </div>
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-red-300 shrink-0">
+                      ${isUsed ? "已放入" : "+ 選取"}
+                    </span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            <button type="button" onclick="verifyStage1Sequence()" class="btn-tap w-full py-3.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm shadow-lg transition">
+              ✔ 驗證因果時間軸並解鎖密碼
+            </button>
+            <div id="s1-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+          </div>
+        `;
+      } else if (currentStage === 2) {
+        const hasListened2 = stagePlayCount[1] >= 1;
+        if (stage2Step === 1 || !stage2Step1Completed) {
+          const swList = scenarios[2].switches;
+          container.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold mono text-amber-400">STEP 2A // PLAN REVISION SWITCHBOARD</span>
+                <span class="text-[11px] bg-amber-950/80 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md font-semibold">控制台參數切換</span>
+              </div>
+              ${!hasListened2 ? `<div class="p-3 rounded-xl bg-amber-950/80 border border-amber-500/40 text-amber-200 text-xs font-bold">🎧 任務鎖定中：請先完整聽完上方關卡 2 語音通訊，才能鎖定修正參數！</div>` : ""}
+              <h3 class="text-base sm:text-lg font-extrabold text-white">聽出連音中的最新決策！請點擊切換下方 3 項「活動執行參數」：</h3>
+
+              <div class="space-y-3">
+                ${swList.map((sw, sIdx) => `
+                  <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <div class="text-xs font-bold text-amber-300">${sw.label}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      ${sw.options.map((optLabel, oIdx) => {
+                        const active = stage2SwitchState[sIdx] === oIdx;
+                        return `
+                          <button type="button" onclick="toggleStage2Switch(${sIdx}, ${oIdx})"
+                            class="btn-tap py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center ${
+                              active
+                                ? "bg-amber-500/20 border-amber-400 text-white shadow"
+                                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
+                            }">
+                            ${active ? "◉ " : "○ "}${optLabel}
+                          </button>
+                        `;
+                      }).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <button type="button" onclick="verifyStage2Switches()" class="btn-tap w-full py-3.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-sm shadow-lg transition">
+                ⚡ 鎖定最新修正參數 (進入 0.85x 跟讀)
+              </button>
+              <div id="s2-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+            </div>
+          `;
+        } else {
+          const targetSentence = scenarios[2].shadowSentence;
+          const chunks = scenarios[2].shadowChunks || [];
+          container.innerHTML = `
+            <div class="space-y-3.5 animate-in">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold mono text-amber-400">STEP 2B // 0.85x 連音節奏訓練</span>
+                <button type="button" onclick="toggleStage2InputMode()" class="btn-tap text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold">
+                  ${stage2UseMic ? "🧩 改用無麥克風「連音詞塊拼圖」" : "🎤 改用麥克風開口跟讀"}
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base sm:text-lg font-extrabold text-white">
+                  ${stage2UseMic ? "聽 0.85x 慢速示範連音句，並跟著開口朗讀一次：" : "聽 0.85x 慢速示範，依語流順序點擊下方「連音詞塊」拼出原句："}
+                </h3>
+                <button type="button" onclick="playShadowSentence()" class="btn-tap px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm transition shrink-0">
+                  🐢 聽 0.85x 慢速示範
+                </button>
+              </div>
+
+              ${
+                !stage2UseMic
+                  ? `
+                    <!-- 無麥克風替代方案：連音詞塊重組拼圖 -->
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border border-amber-500/40 min-h-[72px] space-y-2">
+                      <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>已組合的連音句子（點擊詞塊可移除）：</span>
+                        <button type="button" onclick="resetStage2Chunks()" class="text-amber-400 hover:underline font-bold">↺ 清空重拼</button>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${
+                          stage2SelectedChunks.length === 0
+                            ? `<span class="text-xs text-slate-500 py-1">請依序點擊下方詞塊，聽出 "We're gonna..." 的連音銜接順序</span>`
+                            : stage2SelectedChunks.map((cid, idx) => {
+                                const cObj = chunks.find(c => c.id === cid);
+                                return `<button type="button" onclick="removeStage2Chunk(${idx})" class="btn-tap px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-100 text-xs sm:text-sm font-bold">${cObj ? cObj.text : ""}</button>`;
+                              }).join("")
+                        }
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      ${chunks.map(c => {
+                        const used = stage2SelectedChunks.includes(c.id);
+                        return `
+                          <button type="button" ${used ? "disabled" : ""} onclick="pickStage2Chunk('${c.id}')"
+                            class="btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition ${
+                              used
+                                ? "bg-slate-950/40 border-slate-800 text-slate-600 cursor-not-allowed"
+                                : "bg-slate-950 hover:bg-slate-800 border-slate-700 hover:border-amber-400 text-slate-100"
+                            }">
+                            ${c.text}
+                          </button>
+                        `;
+                      }).join("")}
+                    </div>
+
+                    <button type="button" onclick="verifyStage2Chunks()" class="btn-tap w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition">
+                      🔓 驗證連音拼圖，解鎖第二位密碼！
+                    </button>
+                  `
+                  : `
+                    <!-- 麥克風跟讀模式 -->
+                    <div class="p-4 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-200 font-semibold text-sm sm:text-base leading-relaxed">
+                      "${targetSentence}"
+                    </div>
+                    <button type="button" onclick="startVoiceInput('s2-shadow-input', this)" class="btn-tap px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs sm:text-sm transition">
+                      🎤 開始麥克風跟讀
+                    </button>
+                    <input id="s2-shadow-input" type="text" placeholder="語音辨識結果將顯示於此..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                    <button type="button" onclick="completeStage2()" class="btn-tap w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition">
+                      🔓 完成跟讀，解鎖第二位密碼！
+                    </button>
+                  `
+              }
+              <div id="s2-chunk-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+            </div>
+          `;
+        }
+      } else if (currentStage === 3) {
+        const hasListened3 = stagePlayCount[2] >= 1;
+        if (stage3Step === 1 || !stage3Step1Completed) {
+          const clues = scenarios[3].clueChips;
+          const attitudes = scenarios[3].attitudeTags;
+          container.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold mono text-cyan-400">STEP 3A // VOCAL CLUE PAIRING</span>
+                <span class="text-[11px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-md font-semibold">雙欄語氣配對</span>
+              </div>
+              ${!hasListened3 ? `<div class="p-3 rounded-xl bg-amber-950/80 border border-amber-500/40 text-amber-200 text-xs font-bold">🎧 任務鎖定中：請先完整聽完上方關卡 3 語音通訊，才能提交語氣推論配對！</div>` : ""}
+              <h3 class="text-base sm:text-lg font-extrabold text-white">請從對話中點選「透露猶豫的語氣線索」，並配對財務長 Sam 的「真實態度」：</h3>
+
+              <div class="space-y-2">
+                <div class="text-xs font-bold text-cyan-300">1. 點選對話中的關鍵猶豫語句（Vocal Clue）：</div>
+                <div class="flex flex-wrap gap-2">
+                  ${clues.map(c => `
+                    <button type="button" onclick="selectStage3Clue('${c.id}')"
+                      class="btn-tap px-3.5 py-2.5 rounded-xl text-xs font-bold border transition text-left ${
+                        stage3SelectedClue === c.id
+                          ? "bg-cyan-500/20 border-cyan-400 text-white shadow"
+                          : "bg-slate-950 border-slate-700 text-slate-300 hover:border-cyan-500/50"
+                      }">
+                      ${stage3SelectedClue === c.id ? "✔ " : ""}${c.text}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <div class="text-xs font-bold text-cyan-300">2. 配對說話者背後的真實態度（Hidden Attitude）：</div>
+                <div class="grid sm:grid-cols-3 gap-2">
+                  ${attitudes.map(a => `
+                    <button type="button" onclick="selectStage3Attitude('${a.id}')"
+                      class="btn-tap p-3 rounded-xl text-xs font-bold border transition text-left ${
+                        stage3SelectedAttitude === a.id
+                          ? "bg-cyan-500/20 border-cyan-400 text-white shadow"
+                          : "bg-slate-950 border-slate-700 text-slate-300 hover:border-cyan-500/50"
+                      }">
+                      ${stage3SelectedAttitude === a.id ? "✔ " : ""}${a.text}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <button type="button" onclick="verifyStage3Pairing()" class="btn-tap w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm shadow-lg transition">
+                🔍 驗證語氣配對 (進入預算協商器)
+              </button>
+              <div id="s3-tone-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+            </div>
+          `;
+        } else {
+          const items = scenarios[3].budgetItems;
+          const totalCost = items.reduce((sum, it) => sum + (it.active ? it.cost : 0), 0);
+          const cap = scenarios[3].budgetCap;
+          const overBudget = totalCost > cap;
+
+          container.innerHTML = `
+            <div class="space-y-4 animate-in">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold mono text-cyan-400">STEP 3B // BUDGET BALANCER NEGOTIATION</span>
+                <button type="button" onclick="toggleCustomNegoMode()" class="btn-tap text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-bold">
+                  ${showCustomNegoInput ? "🎛️ 切換回預算配置器" : "🎤 改用自由口說/打字協商"}
+                </button>
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">預算協商器：請點擊切換活動項目，將總花費壓在 <span class="text-emerald-400">$${cap} 以內</span>（需保留至少 1 項宣傳與 1 項茶水點心）！</h3>
+
+              ${
+                !showCustomNegoInput
+                  ? `
+                    <!-- Live Budget Meter -->
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border ${overBudget ? "border-red-500/60" : "border-emerald-500/60"} flex items-center justify-between">
+                      <div>
+                        <div class="text-xs text-slate-400">目前提案總預算（上限 $${cap}）</div>
+                        <div class="text-xl font-black mono ${overBudget ? "text-red-400" : "text-emerald-400"}">
+                          $${totalCost} <span class="text-xs font-normal">${overBudget ? "⚠️ 超出預算！" : "✅ 符合財務長預算！"}</span>
+                        </div>
+                      </div>
+                      <span class="text-2xl">${overBudget ? "🚨" : "🤝"}</span>
+                    </div>
+
+                    <!-- Toggleable Budget Chips -->
+                    <div class="grid sm:grid-cols-2 gap-2.5">
+                      ${items.map((it, idx) => `
+                        <button type="button" onclick="toggleBudgetItem(${idx})"
+                          class="btn-tap p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-2 ${
+                            it.active
+                              ? "bg-cyan-950/40 border-cyan-400 text-white shadow"
+                              : "bg-slate-950/70 border-slate-800 text-slate-400"
+                          }">
+                          <div>
+                            <div class="text-xs font-extrabold">${it.active ? "☑ " : "☐ "}${it.nameEn}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">${it.nameZh}</div>
+                          </div>
+                          <span class="mono text-xs font-black px-2.5 py-1 rounded-lg ${it.cost === 0 ? "bg-emerald-950 text-emerald-300" : "bg-slate-800 text-amber-300"}">
+                            $${it.cost}
+                          </span>
+                        </button>
+                      `).join("")}
+                    </div>
+
+                    <button type="button" onclick="submitBudgetNegotiation()" class="btn-tap w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm shadow-lg transition">
+                      🤝 向財務長 Sam 提交此預算協商方案
+                    </button>
+                  `
+                  : `
+                    <div class="space-y-3 pt-1">
+                      <p class="text-xs text-slate-400">提示：提議用數位 QR Code 取代印刷布條，或只買瓶裝水取代餐盒。</p>
+                      <div class="flex flex-col sm:flex-row gap-2">
+                        <button type="button" onclick="startVoiceInput('s3-nego-input', this)" class="btn-tap px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs sm:text-sm transition shrink-0">
+                          🎤 語音協商
+                        </button>
+                        <input id="s3-nego-input" type="text" placeholder="e.g., What if we use digital QR codes instead of printed banners?" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                      </div>
+                      <button type="button" onclick="evaluateCustomNegotiation()" class="btn-tap w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm shadow-lg transition">
+                        🤝 送出自由協商提案
+                      </button>
+                    </div>
+                  `
+              }
+
+              <div id="s3-nego-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // --- Stage 1 Sequence Sorter Handlers ---
+    function pickSequenceCard(cardId) {
+      if (stage1SelectedOrder.includes(cardId) || stage1SelectedOrder.length >= 3) return;
+      playSfx("snap");
+      stage1SelectedOrder.push(cardId);
+      renderStageTask();
+    }
+
+    function removeSlotItem(slotIdx) {
+      if (slotIdx === 0) {
+        playSfx("locked");
+        showInlineToast("🔒 STEP 01 為起始事件（已鎖定），只需排列第 2 步與第 3 步喔！", "sky");
+        return;
+      }
+      if (!stage1SelectedOrder[slotIdx]) return;
+      playSfx("click");
+      stage1SelectedOrder.splice(slotIdx, 1);
+      renderStageTask();
+    }
+
+    function resetStage1Order() {
+      playSfx("click");
+      const firstCard = scenarios[1].sequenceCards.find(c => c.order === 1) || scenarios[1].sequenceCards[0];
+      stage1SelectedOrder = firstCard ? [firstCard.id] : [];
+      renderStageTask();
+    }
+
+    function verifyStage1Sequence() {
+      if (stagePlayCount[0] < 1) {
+        playSfx("locked");
+        showInlineToast("🔒 必須先完整聽完第一關音檔，才能提交任務通關！", "red");
+        return;
+      }
+      const fb = document.getElementById("s1-feedback");
+      if (stage1SelectedOrder.length < 3) {
+        playSfx("wrong");
+        showInlineToast("請先將 3 張事件卡依序填入 STEP 01 ~ 03 時間軸！", "amber");
+        return;
+      }
+
+      const cards = scenarios[1].sequenceCards;
+      const sortedCards = [...cards].sort((a, b) => a.order - b.order);
+      const isCorrect = stage1SelectedOrder.every((id, index) => {
+        const card = cards.find(c => c.id === id);
+        return card && card.order === index + 1;
+      });
+
+      fb.classList.remove("hidden");
+      if (isCorrect) {
+        playSfx("correct");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = `✅ 因果時間軸完全正確！順序為：① ${sortedCards[0].textZh} → ② ${sortedCards[1].textZh} → ③ ${sortedCards[2].textZh}。`;
+        setTimeout(() => {
+          playSfx("digit");
+          unlockDigit(1, scenarios[1].unlockDigit);
+          showInlineToast("🔓 關卡 1 通過！第一位密碼 [ 7 ] 已解鎖，正在進入關卡 2...", "emerald");
+          setTimeout(() => startStage(2), 1400);
+        }, 700);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = `❌ 順序還差一點喔！請仔細回想對話中的因果先後：在「${sortedCards[0].textZh}」之後，他們先採取了哪個直接決定，最後才執行哪項後續動作？請點擊 STEP 02 或 STEP 03 移除重排！`;
+      }
+    }
+
+    // --- Stage 2 Switchboard Handlers ---
+    function toggleStage2Switch(switchIdx, optionIdx) {
+      playSfx("snap");
+      stage2SwitchState[switchIdx] = optionIdx;
+      renderStageTask();
+    }
+
+    function verifyStage2Switches() {
+      if (stagePlayCount[1] < 1) {
+        playSfx("locked");
+        showInlineToast("🔒 必須先完整聽完第二關音檔，才能提交決策參數！", "red");
+        return;
+      }
+      const swList = scenarios[2].switches;
+      const fb = document.getElementById("s2-feedback");
+      const allMatched = swList.every((sw, idx) => stage2SwitchState[idx] === sw.correctIdx);
+
+      fb.classList.remove("hidden");
+      if (allMatched) {
+        playSfx("correct");
+        stage2Step1Completed = true;
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = "✅ 參數修正完全正確！中午會下雨（Rain at Noon）→ 改至有內建音響的 Room 204 → 分兩場小型場次進行。接下來進入 0.85x 連音跟讀！";
+        setTimeout(() => {
+          stage2Step = 2;
+          renderStageTask();
+        }, 1500);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = "❌ 還有參數沒對上喔！再聽一次連音關鍵句：\"it's gonna rain around noon... split the event into two smaller sessions in Room 204 instead\"。";
+      }
+    }
+
+    function completeStage2() {
+      if (stagePlayCount[1] < 1 || !stage2Step1Completed) {
+        playSfx("locked");
+        showInlineToast("🔒 請先完成前面的聆聽與決策修正步驟！", "red");
+        return;
+      }
+      if (stage2UseMic) {
+        const micVal = (document.getElementById("s2-shadow-input")?.value || "").trim();
+        if (micVal.split(/\s+/).filter(Boolean).length < 4) {
+          playSfx("wrong");
+          showInlineToast("🎤 請先使用麥克風開口完整跟讀示範句（至少辨識出 4 個單字），或切換至「連音詞塊拼圖」完成任務！", "amber");
+          return;
+        }
+      }
+      playSfx("digit");
+      unlockDigit(2, scenarios[2].unlockDigit);
+      showInlineToast("🔓 關卡 2 通過！第二位密碼 [ 3 ] 已解鎖，前往最終關卡...", "emerald");
+      setTimeout(() => startStage(3), 1500);
+    }
+
+    function toggleStage2InputMode() {
+      playSfx("click");
+      stage2UseMic = !stage2UseMic;
+      renderStageTask();
+    }
+
+    function pickStage2Chunk(chunkId) {
+      if (stage2SelectedChunks.includes(chunkId)) return;
+      playSfx("snap");
+      stage2SelectedChunks.push(chunkId);
+      renderStageTask();
+    }
+
+    function removeStage2Chunk(idx) {
+      playSfx("click");
+      stage2SelectedChunks.splice(idx, 1);
+      renderStageTask();
+    }
+
+    function resetStage2Chunks() {
+      playSfx("click");
+      stage2SelectedChunks = [];
+      renderStageTask();
+    }
+
+    function verifyStage2Chunks() {
+      const chunks = scenarios[2].shadowChunks || [];
+      const fb = document.getElementById("s2-chunk-feedback");
+      if (stage2SelectedChunks.length < chunks.length) {
+        playSfx("wrong");
+        showInlineToast("請先將所有連音詞塊依序點選組合成完整句子！", "amber");
+        return;
+      }
+      const isOrderOk = stage2SelectedChunks.every((cid, idx) => {
+        const obj = chunks.find(c => c.id === cid);
+        return obj && obj.order === idx + 1;
+      });
+      fb.classList.remove("hidden");
+      if (isOrderOk) {
+        playSfx("correct");
+        fb.className = "p-3 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = "✅ 連音語流節奏完全正確！你精準掌握了 \"We're gonna split... instead, since...\" 的句型銜接。";
+        setTimeout(() => completeStage2(), 900);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = "❌ 詞塊順序還差一點喔！點擊上方「🐢 聽 0.85x 慢速示範」對照聽聽看，或點擊已選詞塊移除調整。";
+      }
+    }
+
+    // --- Stage 3 Vocal Clue Pairing & Budget Balancer Handlers ---
+    function selectStage3Clue(clueId) {
+      playSfx("snap");
+      stage3SelectedClue = clueId;
+      renderStageTask();
+    }
+
+    function selectStage3Attitude(attId) {
+      playSfx("snap");
+      stage3SelectedAttitude = attId;
+      renderStageTask();
+    }
+
+    function verifyStage3Pairing() {
+      if (stagePlayCount[2] < 1) {
+        playSfx("locked");
+        showInlineToast("🔒 必須先完整聽完第三關音檔，才能進行語氣配對！", "red");
+        return;
+      }
+      const fb = document.getElementById("s3-tone-feedback");
+      if (!stage3SelectedClue || !stage3SelectedAttitude) {
+        playSfx("wrong");
+        showInlineToast("請同時點選「1. 關鍵猶豫語句」與「2. 真實態度」完成配對！", "amber");
+        return;
+      }
+
+      const clueObj = scenarios[3].clueChips.find(c => c.id === stage3SelectedClue);
+      const attObj = scenarios[3].attitudeTags.find(a => a.id === stage3SelectedAttitude);
+
+      fb.classList.remove("hidden");
+      if (clueObj?.isHesitation && attObj?.correct) {
+        playSfx("correct");
+        stage3Step1Completed = true;
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = "✅ 語氣推論配對成功！Sam 用 \"Well... I mean... it's just that... stretched pretty thin\" 委婉表達預算吃緊。接下來請啟動「預算協商器」提出省錢方案！";
+        setTimeout(() => {
+          stage3Step = 2;
+          renderStageTask();
+        }, 1600);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = "❌ 配對還不正確喔！找找看哪一句充滿遲疑停頓與 \"stretched pretty thin（預算吃緊）\"，並配對她委婉拒絕的態度。";
+      }
+    }
+
+    function toggleBudgetItem(idx) {
+      playSfx("snap");
+      scenarios[3].budgetItems[idx].active = !scenarios[3].budgetItems[idx].active;
+      renderStageTask();
+    }
+
+    function submitBudgetNegotiation() {
+      if (stagePlayCount[2] < 1 || !stage3Step1Completed) {
+        playSfx("locked");
+        showInlineToast("🔒 請先完成第三關音檔聆聽與語氣配對步驟！", "red");
+        return;
+      }
+      const items = scenarios[3].budgetItems;
+      const totalCost = items.reduce((sum, it) => sum + (it.active ? it.cost : 0), 0);
+      const hasPromo = items.some(it => it.category === "promo" && it.active);
+      const hasFood = items.some(it => it.category === "food" && it.active);
+      const fb = document.getElementById("s3-nego-feedback");
+      fb.classList.remove("hidden");
+
+      if (!hasPromo || !hasFood) {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-amber-950/90 border border-amber-500/50 text-amber-200 leading-relaxed";
+        fb.textContent = "⚠️ 活動仍需要基本的宣傳與茶水點心喔！請確保至少勾選 1 項宣傳項目與 1 項餐飲項目，且總金額在 $80 以內。";
+        return;
+      }
+
+      if (totalCost <= scenarios[3].budgetCap) {
+        const samReplyEn = `Switching to the zero-cost digital option and keeping essentials under $${scenarios[3].budgetCap} brings the total to $${totalCost}! That saves our emergency fund—deal, I'll approve it right now.`;
+        playSfx("correct");
+        speakSingleLine(samReplyEn, "female", playbackRate, 1.05);
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.innerHTML = `<strong>🤝 協商成功！總預算 $${totalCost}（低於 $${scenarios[3].budgetCap} 上限）順利通過財務長審核！</strong><br><span class="text-amber-200 italic mt-1 inline-block">Sam: "${samReplyEn}"</span>`;
+        triggerFinalVictory();
+      } else {
+        const samReplyEn = `Hmm, $${totalCost} is still over our $${scenarios[3].budgetCap} limit. Can we switch to the free digital option or cut the expensive rental?`;
+        playSfx("wrong");
+        speakSingleLine(samReplyEn, "female", playbackRate, 1.05);
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.innerHTML = `<strong>❌ 預算仍超出 $${scenarios[3].budgetCap} 上限！</strong> 試著取消高價項目，改用 $0 數位方案與基本必需品。`;
+      }
+    }
+
+    function toggleCustomNegoMode() {
+      playSfx("click");
+      showCustomNegoInput = !showCustomNegoInput;
+      renderStageTask();
+    }
+
+    function handleStage1MCQ(idx) {
+      const opt = scenarios[1].mcqOptions[idx];
+      const fb = document.getElementById("s1-feedback");
+      fb.classList.remove("hidden");
+
+      if (opt.correct) {
+        playSfx("correct");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = "✅ " + opt.explanation;
+        setTimeout(() => {
+          playSfx("digit");
+          unlockDigit(1, scenarios[1].unlockDigit);
+          showInlineToast("🔓 第一位密碼 [ 7 ] 已解鎖！前往關卡 2...", "emerald");
+          setTimeout(() => startStage(2), 1400);
+        }, 700);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = "❌ " + opt.explanation;
+      }
+    }
+
+    function handleStage2MCQ(idx) {
+      const opt = scenarios[2].shiftOptions[idx];
+      const fb = document.getElementById("s2-feedback");
+      fb.classList.remove("hidden");
+
+      if (opt.correct) {
+        playSfx("correct");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = "✅ " + opt.explanation + " 接下來進行 0.85x 連音跟讀！";
+        setTimeout(() => {
+          stage2Step = 2;
+          renderStageTask();
+        }, 1500);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = "❌ " + opt.explanation;
+      }
+    }
+
+    function completeStage2() {
+      playSfx("digit");
+      unlockDigit(2, scenarios[2].unlockDigit);
+      showInlineToast("🔓 第二位密碼 [ 3 ] 已解鎖！前往最終關卡...", "emerald");
+      setTimeout(() => startStage(3), 1500);
+    }
+
+    function handleStage3ToneMCQ(idx) {
+      const opt = scenarios[3].toneOptions[idx];
+      const fb = document.getElementById("s3-tone-feedback");
+      fb.classList.remove("hidden");
+
+      if (opt.correct) {
+        playSfx("correct");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.textContent = "✅ " + opt.explanation + " 接著請提出省錢提案說服她！";
+        setTimeout(() => {
+          stage3Step = 2;
+          renderStageTask();
+        }, 1500);
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-red-950/90 border border-red-500/50 text-red-200 leading-relaxed";
+        fb.textContent = "❌ " + opt.explanation;
+      }
+    }
+
+    function handleNegotiationChoice(idx) {
+      const opt = scenarios[3].negotiationOptions[idx];
+      const fb = document.getElementById("s3-nego-feedback");
+      fb.classList.remove("hidden");
+
+      speakSingleLine(opt.samReplyEn, "female", playbackRate, 1.05);
+
+      if (opt.accepted) {
+        playSfx("correct");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.innerHTML = `<strong>🤝 ${opt.feedbackZh}</strong><br><span class="text-amber-200 italic mt-1 inline-block">Sam: "${opt.samReplyEn}"</span>`;
+        triggerFinalVictory();
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-amber-950/90 border border-amber-500/50 text-amber-200 leading-relaxed";
+        fb.innerHTML = `<strong>💬 ${opt.feedbackZh}</strong><br><span class="text-slate-200 italic mt-1 inline-block">Sam: "${opt.samReplyEn}"</span>`;
+      }
+    }
+
+    function evaluateCustomNegotiation() {
+      const val = document.getElementById("s3-nego-input").value.trim();
+      const fb = document.getElementById("s3-nego-feedback");
+      if (!val) {
+        showInlineToast("請說出或輸入你的省錢協商提案！", "amber");
+        return;
+      }
+      const lower = val.toLowerCase();
+      const budgetWords = ["digital", "qr", "save", "cheap", "cheaper", "less", "cut", "snack", "water", "no banner", "cancel", "share", "borrow", "free", "reduce", "budget"];
+      const accepted = budgetWords.some(w => lower.includes(w)) || val.split(/\s+/).length >= 5;
+      const samReplyEn = accepted
+        ? "Oh, using digital ideas and cutting extra catering saves half the budget! Deal—I'll approve that right now."
+        : "Hmm, I'm still worried about the budget. Could we cut the printed banners or catering boxes?";
+
+      fb.classList.remove("hidden");
+      speakSingleLine(samReplyEn, "female", playbackRate, 1.05);
+
+      if (accepted) {
+        playSfx("correct");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 leading-relaxed";
+        fb.innerHTML = `<strong>🤝 協商成功！財務長接受了你的省錢方案！</strong><br><span class="text-amber-200 italic mt-1 inline-block">Sam: "${samReplyEn}"</span>`;
+        triggerFinalVictory();
+      } else {
+        playSfx("wrong");
+        fb.className = "p-3.5 rounded-xl text-xs sm:text-sm bg-amber-950/90 border border-amber-500/50 text-amber-200 leading-relaxed";
+        fb.innerHTML = `<strong>💬 試著提到減少餐點或改用數位海報（QR code）再說服她一次！</strong>`;
+      }
+    }
+
+    function triggerFinalVictory() {
+      setTimeout(() => {
+        playSfx("digit");
+        unlockDigit(3, scenarios[3].unlockDigit);
+      }, 900);
+
+      setTimeout(() => {
+        openFinalVaultScreen();
+      }, 2400);
+    }
+
+    function openFinalVaultScreen() {
+      if (unlockedDigits.some(d => d === null) || stagePlayCount.some(c => c < 1)) {
+        playSfx("locked");
+        showInlineToast("🔒 尚未完成全部三道關卡的聆聽與解密任務，無法開啟最終金庫！", "red");
+        return;
+      }
+      stopAudio();
+      playSfx("locked");
+      vaultInput = "";
+      vaultVerifyChoice = null;
+      vaultSecondsLeft = 60;
+
+      document.getElementById("screen-stage").classList.add("hidden");
+      document.getElementById("screen-vault").classList.remove("hidden");
+
+      const vData = storyPacks[currentPackIndex].vaultVerify;
+      document.getElementById("vault-verify-question").textContent = vData.question;
+      document.getElementById("vault-verify-options").innerHTML = vData.options.map((optText, idx) => `
+        <button type="button" onclick="selectVaultVerify(${idx})" id="vfy-${idx}" class="btn-tap py-2.5 px-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold">${optText}</button>
+      `).join("");
+
+      updateVaultDisplay();
+      clearInterval(vaultTimerInterval);
+      document.getElementById("vault-timer").textContent = vaultSecondsLeft;
+      vaultTimerInterval = setInterval(() => {
+        vaultSecondsLeft = Math.max(0, vaultSecondsLeft - 1);
+        const timerEl = document.getElementById("vault-timer");
+        if (timerEl) timerEl.textContent = vaultSecondsLeft;
+        if (vaultSecondsLeft === 0) {
+          clearInterval(vaultTimerInterval);
+          showInlineToast("⏰ 倒數歸零！已重新重置 60 秒緊急緩衝時間，請盡快輸入密碼！", "red");
+          vaultSecondsLeft = 60;
+          if (timerEl) timerEl.textContent = vaultSecondsLeft;
+        }
+      }, 1000);
+    }
+
+    function updateVaultDisplay() {
+      for (let i = 0; i < 3; i++) {
+        const slot = document.getElementById(`vslot-${i}`);
+        if (slot) {
+          slot.textContent = vaultInput[i] !== undefined ? vaultInput[i] : "_";
+        }
+      }
+    }
+
+    function pressVaultKey(digit) {
+      if (vaultInput.length >= 3) return;
+      playSfx("snap");
+      vaultInput += digit;
+      updateVaultDisplay();
+    }
+
+    function clearVaultPad() {
+      playSfx("click");
+      vaultInput = "";
+      updateVaultDisplay();
+    }
+    function selectVaultVerify(idx) {
+      playSfx("snap");
+      vaultVerifyChoice = idx;
+      [0, 1, 2].forEach(k => {
+        const btn = document.getElementById(`vfy-${k}`);
+        if (btn) {
+          btn.className = k === idx
+            ? "btn-tap py-2.5 px-2 rounded-xl border border-amber-400 bg-amber-500/20 text-white font-extrabold"
+            : "btn-tap py-2.5 px-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold";
+        }
+      });
+    }
+
+    function submitVaultCode() {
+      const fb = document.getElementById("vault-feedback");
+      fb.classList.remove("hidden");
+
+      if (vaultInput.length < 3) {
+        playSfx("wrong");
+        fb.className = "p-3 rounded-xl text-xs sm:text-sm text-center font-bold bg-amber-950/90 border border-amber-500/50 text-amber-200";
+        fb.textContent = "⚠️ 請先輸入完整的 3 位數解除密碼！";
+        return;
+      }
+
+      if (vaultVerifyChoice === null) {
+        playSfx("wrong");
+        fb.className = "p-3 rounded-xl text-xs sm:text-sm text-center font-bold bg-amber-950/90 border border-amber-500/50 text-amber-200";
+        fb.textContent = "⚠️ 請先完成上方「雙重身份驗證」問題！";
+        return;
+      }
+
+      const expectedCode = unlockedDigits.join("");
+      const vData = storyPacks[currentPackIndex].vaultVerify;
+      if (vaultInput === expectedCode && vaultVerifyChoice === vData.correctIdx) {
+        clearInterval(vaultTimerInterval);
+        playSfx("victory");
+        document.body.classList.add("unlocked-theme");
+        document.getElementById("hud-dot").className = "w-3 h-3 rounded-full bg-emerald-400";
+        document.getElementById("hud-status").className = "text-xs sm:text-sm font-black tracking-wider text-emerald-400 uppercase";
+        document.getElementById("hud-status").textContent = "CODE RED CLEARED: ACCESS GRANTED";
+
+        // Calculate Detective Rank
+        let rankText = "🏆 特務評級：S 級神耳首席 (Pure Listening Master)";
+        if (transcriptPeekCount > 0 || vaultSecondsLeft < 35) {
+          rankText = "🎖️ 特務評級：A 級精銳通訊官 (Sharp Campus Agent)";
+        }
+        if (transcriptPeekCount >= 2 && vaultSecondsLeft < 20) {
+          rankText = "⭐ 特務評級：B 級見習解碼員 (Field Trainee)";
+        }
+        document.getElementById("rank-badge").textContent = rankText;
+        document.getElementById("victory-stats").textContent = `剩餘解除時間：${vaultSecondsLeft} 秒 ｜ 逐字稿開啟次數：${transcriptPeekCount} 次 ｜ 成功解鎖密碼：${expectedCode}`;
+
+        document.getElementById("screen-vault").classList.add("hidden");
+        document.getElementById("screen-victory").classList.remove("hidden");
+      } else {
+        playSfx("wrong");
+        vaultSecondsLeft = Math.max(5, vaultSecondsLeft - 8);
+        document.getElementById("vault-timer").textContent = vaultSecondsLeft;
+        fb.className = "p-3 rounded-xl text-xs sm:text-sm text-center font-bold bg-red-950/90 border border-red-500/50 text-red-200";
+        fb.textContent = vaultInput !== expectedCode
+          ? "❌ 密碼錯誤（扣除 8 秒）！請核對右上角已解鎖的 3 位數 PIN 碼。"
+          : vData.wrongHint;
+        clearVaultPad();
+      }
+    }
+
+    function unlockDigit(slot, digit) {
+      unlockedDigits[slot - 1] = digit;
+      const el = document.getElementById(`digit-${slot}`);
+      if (el) {
+        el.textContent = digit;
+        el.className = "digit-pop w-6 h-7 flex items-center justify-center rounded-lg bg-emerald-950 border border-emerald-400 text-emerald-300 font-extrabold shadow";
+      }
+      updateStepperTabs();
+    }
+
+    function resetWholeGame() {
+      playSfx("click");
+      stopAudio();
+      clearInterval(vaultTimerInterval);
+      currentPackIndex = 0;
+      scenarios = JSON.parse(JSON.stringify(storyPacks[0].stages));
+      unlockedDigits = [null, null, null];
+      stagePlayCount = [0, 0, 0];
+      stageAudioStarted = [false, false, false];
+      stage2Step1Completed = false;
+      stage3Step1Completed = false;
+      transcriptPeekCount = 0;
+      const firstCard = scenarios[1].sequenceCards.find(c => c.order === 1) || scenarios[1].sequenceCards[0];
+      stage1SelectedOrder = firstCard ? [firstCard.id] : [];
+      stage2SwitchState = [0, 0, 0];
+      stage2Step = 1;
+      stage2UseMic = false;
+      stage2SelectedChunks = [];
+      stage3SelectedClue = null;
+      stage3SelectedAttitude = null;
+      stage3Step = 1;
+      showCustomNegoInput = false;
+
+      document.body.classList.remove("unlocked-theme");
+      document.getElementById("hud-dot").className = "w-3 h-3 rounded-full bg-red-500 animate-ping";
+      document.getElementById("hud-status").className = "text-xs sm:text-sm font-black tracking-wider text-red-400 uppercase";
+      document.getElementById("hud-status").textContent = "CODE RED: STUDENT CENTER";
+
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById(`digit-${i}`);
+        el.textContent = "?";
+        el.className = "w-6 h-7 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-slate-500 font-extrabold";
+      }
+
+      document.getElementById("screen-victory").classList.add("hidden");
+      document.getElementById("screen-vault").classList.add("hidden");
+      document.getElementById("screen-stage").classList.add("hidden");
+      document.getElementById("screen-intro").classList.remove("hidden");
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // 支援電腦實體鍵盤直接輸入金庫密碼 (0-9, Backspace, Enter)
+    document.addEventListener("keydown", (e) => {
+      const vaultScreen = document.getElementById("screen-vault");
+      if (!vaultScreen || vaultScreen.classList.contains("hidden")) return;
+      if (/^[0-9]$/.test(e.key)) {
+        pressVaultKey(e.key);
+      } else if (e.key === "Backspace" || e.key === "Delete") {
+        clearVaultPad();
+      } else if (e.key === "Enter") {
+        submitVaultCode();
+      }
+    });
+  </script>
+</body>
+</html>
